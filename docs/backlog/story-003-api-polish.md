@@ -1,6 +1,6 @@
 # Story 003 — API polish before first release
 
-- **Status:** Todo
+- **Status:** Done
 - **Findings:** D3 (low), D4 (low), D5 (low)
 
 ## Context
@@ -21,9 +21,9 @@ maintained by hand in two places.
 
 ## Acceptance criteria
 
-- [ ] `size()` removed, `count()` added with `nb` alias.
-- [ ] Informative `__repr__` on `GeneralizedSuffixTree`, `SuffixTree`
+- [x] `size()` removed, `count()` added with `nb` alias.
+- [x] Informative `__repr__` on `GeneralizedSuffixTree`, `SuffixTree`
       and `CommonSubsequences`.
-- [ ] `__version__` read from package metadata (single source:
+- [x] `__version__` read from package metadata (single source:
       `pyproject.toml`).
-- [ ] Tests and docs updated accordingly.
+- [x] Tests and docs updated accordingly.

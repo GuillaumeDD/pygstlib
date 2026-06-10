@@ -560,9 +560,9 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         """Number of sequences in the tree."""
         return len(self._seqs)
 
-    def size(self) -> int:
-        """Number of sequences in the tree."""
-        return len(self._seqs)
+    def __repr__(self) -> str:
+        return "<%s: %d sequences, %d suffixes>" % (
+            type(self).__name__, len(self._seqs), self.n_suffixes())
 
     def get_sequence(self, seq_id: int) -> SeqT:
         """Retrieve a sequence by its ID (insertion order, from 0)."""
@@ -982,9 +982,16 @@ class CommonSubsequences(Generic[SeqT]):
                     "was computed")
             yield tree._concat(tree._path_parts(node))
 
-    def nb(self, occ: int) -> int:
+    def count(self, occ: int) -> int:
         """Number of subsequences appearing in exactly ``occ`` sequences."""
         return len(self._by_occ.get(occ, ()))
+
+    #: Alias of :meth:`count`, kept for gstlib (Scala) familiarity.
+    nb = count
+
+    def __repr__(self) -> str:
+        return "<%s: occurrences=%r>" % (
+            type(self).__name__, sorted(self._by_occ))
 
     def longest(self, occ: int) -> int:
         """Length of the longest subsequence appearing in exactly
@@ -1038,6 +1045,10 @@ class SuffixTree(Generic[SeqT]):
         return self._gst.contains(pattern)
 
     __contains__ = contains
+
+    def __repr__(self) -> str:
+        return "<%s: sequence of length %d>" % (
+            type(self).__name__, len(self._sequence))
 
 
 def longest_subsequence(seq1: SeqT, seq2: SeqT) -> Optional[SeqT]:

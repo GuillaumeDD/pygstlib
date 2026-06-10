@@ -33,7 +33,7 @@ def test_empty_generalized_suffix_tree():
 
     common = empty_tree.multiple_common_subsequence()
     assert common.occurrences == set()
-    assert common.nb(2) == 0
+    assert common.count(2) == 0
     assert common.longest(2) == 0
     assert list(common.subsequences(2)) == []
 
@@ -133,9 +133,9 @@ def test_multiple_common_subsequence():
     stree = GeneralizedSuffixTree(["abcde", "abcde"])
     result = stree.multiple_common_subsequence()
 
-    assert result.nb(1) == 0
-    assert result.nb(2) == 5
-    assert result.nb(3) == 0
+    assert result.count(1) == 0
+    assert result.count(2) == 5
+    assert result.count(3) == 0
 
     assert result.longest(1) == 0
     assert result.longest(2) == 5
@@ -156,9 +156,9 @@ def test_multiple_common_subsequence():
     ])
     result1 = stree1.multiple_common_subsequence()
 
-    assert result1.nb(1) == 0
-    assert result1.nb(2) == 7
-    assert result1.nb(3) == 2
+    assert result1.count(1) == 0
+    assert result1.count(2) == 7
+    assert result1.count(3) == 2
 
     assert result1.longest(1) == 0
     assert result1.longest(2) == 3

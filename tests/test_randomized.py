@@ -76,7 +76,7 @@ def test_multiple_common_subsequence_counts(seed):
     for occ in common.occurrences:
         lengths = [len(s) for s in common.subsequences(occ)]
         assert common.longest(occ) == max(lengths)
-        assert common.nb(occ) == len(lengths)
+        assert common.count(occ) == len(lengths)
 
 
 @pytest.mark.parametrize("seed", range(30))
