@@ -15,8 +15,6 @@ comparisons can be expressed with ``int.bit_length()``.
 
 from __future__ import annotations
 
-from typing import Optional
-
 
 def height(k: int) -> int:
     """Position of the least-significant 1-bit of ``k`` (0 for ``k == 0``).
@@ -35,7 +33,7 @@ def height(k: int) -> int:
     return (k & -k).bit_length()
 
 
-def cbt_ancestor(i: int, j: int) -> Optional[int]:
+def cbt_ancestor(i: int, j: int) -> int | None:
     """Return ``i`` or ``j`` if one is an ancestor of the other, else ``None``.
 
     ``i`` and ``j`` are inorder numbers in a complete binary tree.

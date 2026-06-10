@@ -22,7 +22,7 @@ classifiers = [
 Homepage = "https://github.com/GuillaumeDD/gstlib"
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pytest-cov"]
 bench = ["notebook", "nbconvert", "ipykernel", "matplotlib", "pandas", "numpy"]
 
 [tool.setuptools.packages.find]
@@ -34,3 +34,13 @@ pygstlib = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
 addopts = "--doctest-modules"
+
+[tool.ruff]
+line-length = 88
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# E741: I and L are the standard Gusfield/Schieber-Vishkin names used
+# in the LCA preprocessing.
+ignore = ["E741"]

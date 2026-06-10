@@ -1,6 +1,6 @@
 # Story 004 — CI, lint and benchmark smoke test
 
-- **Status:** Todo
+- **Status:** Done
 - **Findings:** P1 (medium), P2 (low), Q3 (low), Q4 (low)
 
 ## Context
@@ -12,10 +12,10 @@ no lint tooling is configured.
 
 ## Acceptance criteria
 
-- [ ] GitHub Actions workflow running pytest on Python 3.9–3.13 (uv
+- [x] GitHub Actions workflow running pytest on Python 3.9–3.13 (uv
       based) plus a ruff lint job.
-- [ ] Python 3.9 compatibility verified locally at least once.
-- [ ] `ruff check` configured in `pyproject.toml` and passing.
-- [ ] A fast smoke test exercises `benchmarks/linearity.py` (smallest
+- [x] Python 3.9 compatibility verified locally at least once.
+- [x] `ruff check` configured in `pyproject.toml` and passing.
+- [x] A fast smoke test exercises `benchmarks/linearity.py` (smallest
       input file) as part of the regular test run.
-- [ ] Coverage measured in CI (`pytest-cov`).
+- [x] Coverage measured in CI (`pytest-cov`).

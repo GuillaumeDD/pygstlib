@@ -33,7 +33,7 @@ running to the (growing) end of the sequence.
 from __future__ import annotations
 
 from collections.abc import Hashable, Iterable, Iterator, Sequence
-from typing import Generic, Optional, TypeVar, Union
+from typing import Generic, TypeVar, Union
 
 from ._bits import cbt_lca, height
 
@@ -57,7 +57,7 @@ class _Terminal:
         self.seq_id = seq_id
 
     def __repr__(self) -> str:
-        return "$%d" % self.seq_id
+        return f"${self.seq_id}"
 
 
 class _Root:
@@ -85,7 +85,7 @@ class _Internal:
         self.seq_id = seq_id
         self.start = start
         self.end = end
-        self.suffix_link: Optional[_Node] = None
+        self.suffix_link: _Node | None = None
         self.dfs = 0
 
 
@@ -152,12 +152,12 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         if isinstance(sequences, str):
             raise TypeError(
                 "expected an iterable of sequences, got a single string; "
-                "use GeneralizedSuffixTree([%r])" % sequences)
+                f"use GeneralizedSuffixTree([{sequences!r}])")
         self._root = _Root()
         self._seqs: list[SeqT] = []
         self._terminals: list[_Terminal] = []
         self._leaves: list[_Leaf] = []
-        self._seq_type: Optional[type] = None
+        self._seq_type: type | None = None
         # Modification counter: bumped by every effective mutation so
         # that live iterators and result objects can fail fast instead
         # of silently using a stale or mutated tree.
@@ -186,7 +186,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         """Length of a stored sequence including its terminal symbol."""
         return len(self._seqs[seq_id]) + 1
 
-    def _edge_len(self, node: _NonRoot, current_id: Optional[int],
+    def _edge_len(self, node: _NonRoot, current_id: int | None,
                   current_end: int) -> int:
         """Length of the edge label leading to ``node``.
 
@@ -210,10 +210,10 @@ class GeneralizedSuffixTree(Generic[SeqT]):
     # Tree walks
     # ------------------------------------------------------------------
     def _walk_down_until_unmatch(
-            self, s_seq: Sequence, s_term: Optional[_Terminal],
+            self, s_seq: Sequence, s_term: _Terminal | None,
             start_index: int, end_index: int,
-            current_id: Optional[int],
-            current_end: int) -> Optional[tuple[_NonRoot, int, int]]:
+            current_id: int | None,
+            current_end: int) -> tuple[_NonRoot, int, int] | None:
         """Walk down from the root following ``s`` until a mismatch.
 
         ``s`` is ``s_seq`` virtually extended with ``s_term`` (``None``
@@ -276,7 +276,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
             s_start = new_start
 
     def _walk_down(self, node: _Node, y_seq_id: int, start_index: int,
-                   end_index: int, current_id: Optional[int],
+                   end_index: int, current_id: int | None,
                    current_end: int) -> tuple[_NonRoot, int]:
         """Skip/count walk from ``node`` following a stored sequence.
 
@@ -335,9 +335,9 @@ class GeneralizedSuffixTree(Generic[SeqT]):
             self._seq_type = type(sequence)
         elif type(sequence) is not self._seq_type:
             raise TypeError(
-                "cannot insert a %s into a tree of %s sequences; a tree "
-                "supports a single sequence type"
-                % (type(sequence).__name__, self._seq_type.__name__))
+                f"cannot insert a {type(sequence).__name__} into a tree "
+                f"of {self._seq_type.__name__} sequences; a tree supports "
+                "a single sequence type")
         self._version += 1
         # pre-processings will need to be recomputed
         self._lca_ready = False
@@ -387,7 +387,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
 
         # Internal node created by extension j-1 (rule 2), if any: it
         # still needs a suffix link to the node found by extension j.
-        w: Optional[_Internal] = None
+        w: _Internal | None = None
 
         def save_active(node, exact):
             nonlocal active_node, exact_match, anl_sid, anl_from, anl_to
@@ -561,8 +561,8 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         return len(self._seqs)
 
     def __repr__(self) -> str:
-        return "<%s: %d sequences, %d suffixes>" % (
-            type(self).__name__, len(self._seqs), self.n_suffixes())
+        return (f"<{type(self).__name__}: {len(self._seqs)} sequences, "
+                f"{self.n_suffixes()} suffixes>")
 
     def get_sequence(self, seq_id: int) -> SeqT:
         """Retrieve a sequence by its ID (insertion order, from 0)."""
@@ -990,8 +990,7 @@ class CommonSubsequences(Generic[SeqT]):
     nb = count
 
     def __repr__(self) -> str:
-        return "<%s: occurrences=%r>" % (
-            type(self).__name__, sorted(self._by_occ))
+        return f"<{type(self).__name__}: occurrences={sorted(self._by_occ)!r}>"
 
     def longest(self, occ: int) -> int:
         """Length of the longest subsequence appearing in exactly
@@ -1047,11 +1046,11 @@ class SuffixTree(Generic[SeqT]):
     __contains__ = contains
 
     def __repr__(self) -> str:
-        return "<%s: sequence of length %d>" % (
-            type(self).__name__, len(self._sequence))
+        return (f"<{type(self).__name__}: sequence of length "
+                f"{len(self._sequence)}>")
 
 
-def longest_subsequence(seq1: SeqT, seq2: SeqT) -> Optional[SeqT]:
+def longest_subsequence(seq1: SeqT, seq2: SeqT) -> SeqT | None:
     """Longest contiguous subsequence common to two sequences.
 
     Args:
