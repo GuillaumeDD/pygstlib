@@ -7,7 +7,7 @@ name = "pygstlib"
 version = "0.1.0"
 description = "Generalized suffix tree library (Python port of gstlib)"
 readme = "README.md"
-license = "CECILL-B"
+license = "MIT"
 requires-python = ">=3.9"
 authors = [{ name = "Guillaume Dubuisson Duplessis" }]
 keywords = ["suffix tree", "generalized suffix tree", "ukkonen", "lca", "substring"]

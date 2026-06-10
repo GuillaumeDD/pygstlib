@@ -206,4 +206,9 @@ this library by citing the following paper:
 
 ## License
 
-CECILL-B - see the LICENSE file.
+MIT - see the LICENSE file.
+
+pygstlib is a port of [gstlib](https://github.com/GuillaumeDD/gstlib)
+(copyright LIMSI-CNRS, CeCILL-B license), whose original work and
+contributors are credited in accordance with the CeCILL-B attribution
+requirement.
