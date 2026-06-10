@@ -205,8 +205,14 @@ complexity order, throughput plots), run the Jupyter notebook:
 
 ```sh
 uv pip install -e '.[bench]'
+# register the project environment as a Jupyter kernel (once)
+uv run python -m ipykernel install --user --name pygstlib --display-name "Python (pygstlib)"
 uv run jupyter notebook benchmarks/linearity_analysis.ipynb
 ```
+
+The notebook is configured to use the `pygstlib` kernel registered
+above, so pygstlib and the benchmark dependencies resolve from the
+project environment regardless of how Jupyter itself was launched.
 
 Files to benchmark the code come from the repository
 [schmidda/ukkonen-suffixtree](https://github.com/schmidda/ukkonen-suffixtree).
