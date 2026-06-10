@@ -425,17 +425,16 @@ class GeneralizedSuffixTree(Generic[SeqT]):
                 v = active_node.parent
 
             if v is root:
-                # Follow the path S[j..i] from the root, naively.
                 if j == i + 1:
                     # extension i+1 inserts the single item S(i+1)
                     return root, 0
-                res = self._walk_down_until_unmatch(
-                    sequence, terminal, j - 1, i - 1, seq_id, i)
-                if res is None or res[1] > 0:
-                    raise AssertionError(
-                        "unable to find the path S[%d..%d] in the tree"
-                        % (j, i))
-                return res[0], res[2]
+                # Follow the path S[j..i] from the root. It is already
+                # in the tree (it was put there by extension j of an
+                # earlier phase), so the skip/count walk applies; an
+                # item-by-item walk here would make degenerate inputs
+                # (e.g. "a"*n) quadratic.
+                return self._walk_down(root, seq_id, j - 1, i - 1,
+                                       seq_id, i)
 
             # Follow the suffix link from v, then walk down the string y
             # between v and the end of S[j-1..i].
@@ -890,13 +889,18 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         self._prepare_mcsa()
         C = self._C
         nodes = self._dfs_nodes
-        by_occ: dict[int, list[tuple[int, list[tuple[int, int, int]]]]] = {}
-        for dfs in range(2, len(nodes)):  # every node but the root
+        n = len(nodes) - 1
+        # Path label lengths in one preorder pass (parents precede
+        # children in depth-first numbering); the labels themselves are
+        # materialized lazily by CommonSubsequences.
+        depth = [0] * (n + 1)
+        by_occ: dict[int, list[tuple[int, _NonRoot]]] = {}
+        for dfs in range(2, n + 1):  # every node but the root
+            node = nodes[dfs]
+            depth[dfs] = depth[node.parent.dfs] + self._edge_len(node, None, 0)
             k = C[dfs]
             if k > 1:
-                parts = self._path_parts(nodes[dfs])
-                length = sum(t - f + 1 for _, f, t in parts)
-                by_occ.setdefault(k, []).append((length, parts))
+                by_occ.setdefault(k, []).append((depth[dfs], node))
         for items in by_occ.values():
             items.sort(key=lambda item: item[0], reverse=True)
         return CommonSubsequences(self, by_occ, self._version)
@@ -947,11 +951,11 @@ class CommonSubsequences(Generic[SeqT]):
     """
 
     def __init__(self, tree: GeneralizedSuffixTree[SeqT],
-                 by_occ: dict[int, list[tuple[int,
-                                              list[tuple[int, int, int]]]]],
+                 by_occ: dict[int, list[tuple[int, _NonRoot]]],
                  version: int) -> None:
         self._tree = tree
-        # occurrence count -> list of (length, parts), longest first
+        # occurrence count -> list of (length, node), longest first;
+        # labels are materialized lazily from the node
         self._by_occ = by_occ
         # tree version this result was computed from
         self._version = version
@@ -970,12 +974,13 @@ class CommonSubsequences(Generic[SeqT]):
             RuntimeError: If the tree was modified after this result
                 was computed.
         """
-        for _length, parts in self._by_occ.get(occ, ()):
-            if self._tree._version != self._version:
+        tree = self._tree
+        for _length, node in self._by_occ.get(occ, ()):
+            if tree._version != self._version:
                 raise RuntimeError(
                     "generalized suffix tree modified after this result "
                     "was computed")
-            yield self._tree._concat(parts)
+            yield tree._concat(tree._path_parts(node))
 
     def nb(self, occ: int) -> int:
         """Number of subsequences appearing in exactly ``occ`` sequences."""
