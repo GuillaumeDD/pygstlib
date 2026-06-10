@@ -158,6 +158,10 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         self._terminals: list[_Terminal] = []
         self._leaves: list[_Leaf] = []
         self._seq_type: Optional[type] = None
+        # Modification counter: bumped by every effective mutation so
+        # that live iterators and result objects can fail fast instead
+        # of silently using a stale or mutated tree.
+        self._version = 0
         # Constant-time LCA retrieval structures (Schieber & Vishkin)
         self._lca_ready = False
         self._dfs_nodes: list[_Node] = []  # by depth-first number (1-based)
@@ -309,10 +313,15 @@ class GeneralizedSuffixTree(Generic[SeqT]):
 
         Args:
             sequence: The sequence to insert. Empty sequences are
-                ignored.
+                ignored. All sequences of a tree must share the same
+                type.
 
         Returns:
             The tree itself, so that calls can be chained.
+
+        Raises:
+            TypeError: If the sequence type differs from the type of
+                the previously inserted sequences.
 
         Example:
             >>> tree = GeneralizedSuffixTree()
@@ -324,6 +333,12 @@ class GeneralizedSuffixTree(Generic[SeqT]):
             return self
         if self._seq_type is None:
             self._seq_type = type(sequence)
+        elif type(sequence) is not self._seq_type:
+            raise TypeError(
+                "cannot insert a %s into a tree of %s sequences; a tree "
+                "supports a single sequence type"
+                % (type(sequence).__name__, self._seq_type.__name__))
+        self._version += 1
         # pre-processings will need to be recomputed
         self._lca_ready = False
         self._mcsa_ready = False
@@ -529,6 +544,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
 
     def clear(self) -> GeneralizedSuffixTree[SeqT]:
         """Remove every sequence from the tree."""
+        self._version += 1
         self._root = _Root()
         self._seqs = []
         self._terminals = []
@@ -657,13 +673,20 @@ class GeneralizedSuffixTree(Generic[SeqT]):
     def suffixes(self) -> Iterator[SeqT]:
         """Iterator over the (non-empty) suffixes of the tree.
 
+        Raises:
+            RuntimeError: If the tree is modified during iteration.
+
         Example:
             >>> tree = GeneralizedSuffixTree(["abc"])
             >>> sorted(tree.suffixes())
             ['abc', 'bc', 'c']
         """
+        version = self._version
         seqs = self._seqs
         for leaf in self._leaves:
+            if self._version != version:
+                raise RuntimeError(
+                    "generalized suffix tree modified during iteration")
             parts = []
             cur = leaf
             while not cur.is_root:
@@ -863,7 +886,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
             ['abcde', 'bcde', 'cde', 'de', 'e']
         """
         if not self._seqs:
-            return CommonSubsequences(self, {})
+            return CommonSubsequences(self, {}, self._version)
         self._prepare_mcsa()
         C = self._C
         nodes = self._dfs_nodes
@@ -876,7 +899,7 @@ class GeneralizedSuffixTree(Generic[SeqT]):
                 by_occ.setdefault(k, []).append((length, parts))
         for items in by_occ.values():
             items.sort(key=lambda item: item[0], reverse=True)
-        return CommonSubsequences(self, by_occ)
+        return CommonSubsequences(self, by_occ, self._version)
 
     def bulk_multiple_common_subsequence(self) -> Iterator[tuple[int, SeqT]]:
         """Iterator over the subsequences common to several sequences.
@@ -884,6 +907,9 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         Yields:
             ``(frequency, subsequence)`` pairs, one per subsequence
             appearing in ``frequency`` > 1 distinct sequences.
+
+        Raises:
+            RuntimeError: If the tree is modified during iteration.
 
         Example:
             >>> tree = GeneralizedSuffixTree(["abcde", "abcde"])
@@ -893,10 +919,14 @@ class GeneralizedSuffixTree(Generic[SeqT]):
         if not self._seqs:
             return
         self._prepare_mcsa()
+        version = self._version
         C = self._C
         stack = [(child, ()) for child in self._root.children.values()
                  if C[child.dfs] > 1]
         while stack:
+            if self._version != version:
+                raise RuntimeError(
+                    "generalized suffix tree modified during iteration")
             node, prefix = stack.pop()
             to = node.end
             if to == END:
@@ -919,10 +949,12 @@ class CommonSubsequences(Generic[SeqT]):
     def __init__(self, tree: GeneralizedSuffixTree[SeqT],
                  by_occ: dict[int, list[tuple[int,
                                               list[tuple[int, int, int]]]]],
-                 ) -> None:
+                 version: int) -> None:
         self._tree = tree
         # occurrence count -> list of (length, parts), longest first
         self._by_occ = by_occ
+        # tree version this result was computed from
+        self._version = version
 
     @property
     def occurrences(self) -> set[int]:
@@ -932,8 +964,17 @@ class CommonSubsequences(Generic[SeqT]):
 
     def subsequences(self, occ: int) -> Iterator[SeqT]:
         """Iterator over the subsequences appearing in exactly ``occ``
-        distinct sequences, longest first."""
+        distinct sequences, longest first.
+
+        Raises:
+            RuntimeError: If the tree was modified after this result
+                was computed.
+        """
         for _length, parts in self._by_occ.get(occ, ()):
+            if self._tree._version != self._version:
+                raise RuntimeError(
+                    "generalized suffix tree modified after this result "
+                    "was computed")
             yield self._tree._concat(parts)
 
     def nb(self, occ: int) -> int:

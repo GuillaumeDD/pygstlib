@@ -6,7 +6,7 @@ updated as stories land.
 
 | Story | Title | Findings | Status |
 |---|---|---|---|
-| [001](story-001-fail-fast-guards.md) | Fail-fast guards on mutation and type misuse | A1, A2, D1 | Todo |
+| [001](story-001-fail-fast-guards.md) | Fail-fast guards on mutation and type misuse | A1, A2, D1 | Done |
 | [002](story-002-regression-and-property-tests.md) | Regression and property tests | Q1, Q2 | Todo |
 | [003](story-003-api-polish.md) | API polish before first release | D3, D4, D5 | Todo |
 | [004](story-004-ci-lint-smoke.md) | CI, lint and benchmark smoke test | P1, P2, Q3, Q4 | Todo |

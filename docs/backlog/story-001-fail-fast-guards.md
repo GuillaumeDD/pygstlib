@@ -1,6 +1,6 @@
 # Story 001 — Fail-fast guards on mutation and type misuse
 
-- **Status:** Todo
+- **Status:** Done
 - **Findings:** A1 (high), A2 (medium), D1 (medium)
 
 ## Context
@@ -17,13 +17,13 @@ much and fails late, silently, or with an unhelpful error:
 
 ## Acceptance criteria
 
-- [ ] The tree maintains a modification counter bumped by every
+- [x] The tree maintains a modification counter bumped by every
       effective `add()` and by `clear()`.
-- [ ] `suffixes()` and `bulk_multiple_common_subsequence()` raise
+- [x] `suffixes()` and `bulk_multiple_common_subsequence()` raise
       `RuntimeError` when the tree is modified during iteration.
-- [ ] `CommonSubsequences.subsequences()` (and thus iteration) raises
+- [x] `CommonSubsequences.subsequences()` (and thus iteration) raises
       `RuntimeError` when the tree was modified after the result was
       created.
-- [ ] `add()` raises `TypeError` when the sequence type differs from
+- [x] `add()` raises `TypeError` when the sequence type differs from
       the type of previously inserted sequences.
-- [ ] Existing tests still pass.
+- [x] Existing tests still pass.
