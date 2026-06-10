@@ -1,6 +1,6 @@
 # Story 002 — Regression and property tests
 
-- **Status:** Todo
+- **Status:** Done
 - **Findings:** Q1 (medium), Q2 (medium)
 - **Depends on:** 001, 003
 
@@ -12,10 +12,10 @@ covered by one small example-based test.
 
 ## Acceptance criteria
 
-- [ ] Tests assert the `RuntimeError` on mutation-during-iteration for
+- [x] Tests assert the `RuntimeError` on mutation-during-iteration for
       both generators and for `CommonSubsequences`.
-- [ ] A test asserts the `TypeError` on mixed-type insertion.
-- [ ] A randomized property test asserts that a tree built
+- [x] A test asserts the `TypeError` on mixed-type insertion.
+- [x] A randomized property test asserts that a tree built
       incrementally — with queries interleaved between insertions to
       force preprocessing and invalidation — is equivalent to a tree
       built in one go (same suffixes, same find results, same multiple
