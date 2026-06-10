@@ -23,6 +23,7 @@ Homepage = "https://github.com/GuillaumeDD/gstlib"
 
 [project.optional-dependencies]
 dev = ["pytest"]
+bench = ["notebook", "nbconvert", "ipykernel", "matplotlib", "pandas", "numpy"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

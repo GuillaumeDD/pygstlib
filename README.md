@@ -182,6 +182,14 @@ uv run python benchmarks/linearity.py --tokens   # tokens: build only
 uv run python benchmarks/linearity.py --all      # include the largest files
 ```
 
+For a more thorough analysis (linear and log-log regressions, empirical
+complexity order, throughput plots), run the Jupyter notebook:
+
+```sh
+uv pip install -e '.[bench]'
+uv run jupyter notebook benchmarks/linearity_analysis.ipynb
+```
+
 Files to benchmark the code come from the repository
 [schmidda/ukkonen-suffixtree](https://github.com/schmidda/ukkonen-suffixtree).
 
