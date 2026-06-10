@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pygstlib"
+version = "0.1.0"
+description = "Generalized suffix tree library (Python port of gstlib)"
+readme = "README.md"
+license = "CECILL-B"
+requires-python = ">=3.9"
+authors = [{ name = "Guillaume Dubuisson Duplessis" }]
+keywords = ["suffix tree", "generalized suffix tree", "ukkonen", "lca", "substring"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Text Processing :: Indexing",
+]
+
+[project.urls]
+Homepage = "https://github.com/GuillaumeDD/gstlib"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
