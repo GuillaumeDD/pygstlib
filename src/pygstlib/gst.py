@@ -12,18 +12,32 @@ Biology" by D. Gusfield:
 - a linear-time solution to the multiple common substring problem
   (Lucas Hui approach).
 
-Sequences may be ``str``, ``list``, ``tuple`` or any sliceable sequence
-of hashable items. Results (suffixes, common subsequences, ...) are
-returned with the same type as the inserted sequences whenever possible.
+Contracts:
 
-Indexing conventions, kept identical to the original implementation:
-edge labels are stored as 1-based inclusive ``(start, end)`` positions
-into a stored sequence; ``end == END`` (-1) denotes an open edge running
-to the (growing) end of the sequence. All positions exposed through the
-public API are 0-based.
+- A *sequence* may be a ``str``, ``list``, ``tuple`` or any sliceable
+  sequence type; its *items* must be hashable and support equality.
+- Results (suffixes, common subsequences, ...) are returned with the
+  same type as the inserted sequences whenever possible: ``str`` input
+  gives ``str`` output, ``list`` gives ``list``, other types are
+  rebuilt by calling the type with a list of items (falling back to a
+  plain ``list`` if that fails).
+- All positions exposed through the public API are 0-based; sequences
+  are identified by their insertion order (``seq_id``, from 0).
+
+Internally, edge labels are stored as 1-based inclusive
+``(start, end)`` positions into a stored sequence, exactly as in the
+original implementation; ``end == END`` (-1) denotes an open edge
+running to the (growing) end of the sequence.
 """
 
-from ._bits import height, cbt_lca
+from __future__ import annotations
+
+from collections.abc import Hashable, Iterable, Iterator, Sequence
+from typing import Generic, Optional, TypeVar, Union
+
+from ._bits import cbt_lca, height
+
+SeqT = TypeVar("SeqT", bound=Sequence)
 
 END = -1
 
@@ -39,10 +53,10 @@ class _Terminal:
 
     __slots__ = ("seq_id",)
 
-    def __init__(self, seq_id):
+    def __init__(self, seq_id: int) -> None:
         self.seq_id = seq_id
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "$%d" % self.seq_id
 
 
@@ -53,8 +67,8 @@ class _Root:
     parent = None
     suffix_link = None
 
-    def __init__(self):
-        self.children = {}
+    def __init__(self) -> None:
+        self.children: dict[Hashable, _NonRoot] = {}
         self.dfs = 0
 
 
@@ -64,13 +78,14 @@ class _Internal:
     is_root = False
     is_leaf = False
 
-    def __init__(self, parent, seq_id, start, end):
+    def __init__(self, parent: _Node, seq_id: int, start: int,
+                 end: int) -> None:
         self.parent = parent
-        self.children = {}
+        self.children: dict[Hashable, _NonRoot] = {}
         self.seq_id = seq_id
         self.start = start
         self.end = end
-        self.suffix_link = None
+        self.suffix_link: Optional[_Node] = None
         self.dfs = 0
 
 
@@ -83,7 +98,8 @@ class _Leaf:
     suffix_link = None
     end = END
 
-    def __init__(self, parent, seq_id, start, n):
+    def __init__(self, parent: _Node, seq_id: int, start: int,
+                 n: int) -> None:
         self.parent = parent
         self.seq_id = seq_id
         self.start = start
@@ -91,9 +107,13 @@ class _Leaf:
         self.dfs = 0
 
 
-def _subtree_leaves(node):
+_NonRoot = Union[_Internal, _Leaf]
+_Node = Union[_Root, _Internal, _Leaf]
+
+
+def _subtree_leaves(node: _Node) -> list[_Leaf]:
     out = []
-    stack = [node]
+    stack: list[_Node] = [node]
     while stack:
         cur = stack.pop()
         if cur.is_leaf:
@@ -103,49 +123,67 @@ def _subtree_leaves(node):
     return out
 
 
-class GeneralizedSuffixTree:
+class GeneralizedSuffixTree(Generic[SeqT]):
     """A generalized suffix tree over several sequences of hashable items.
 
-    >>> tree = GeneralizedSuffixTree(["ABCDEF", "CDE"])
-    >>> tree.find("CD")
-    [(1, 0), (0, 2)]
+    Sequences can be supplied at construction time or inserted
+    incrementally with :meth:`add`; queries and insertions can be
+    freely interleaved (preprocessings are recomputed lazily).
+
+    Example:
+        >>> tree = GeneralizedSuffixTree(["ABCDEF", "CDE"])
+        >>> tree.find("CD")
+        [(1, 0), (0, 2)]
+        >>> "BCD" in tree
+        True
     """
 
-    def __init__(self, sequences=()):
+    def __init__(self, sequences: Iterable[SeqT] = ()) -> None:
+        """Build a tree containing the given sequences.
+
+        Args:
+            sequences: Iterable of sequences to insert. Note that a
+                plain string is rejected (it would be interpreted as an
+                iterable of 1-character sequences): wrap it in a list.
+
+        Raises:
+            TypeError: If ``sequences`` is a single string.
+        """
         if isinstance(sequences, str):
             raise TypeError(
                 "expected an iterable of sequences, got a single string; "
                 "use GeneralizedSuffixTree([%r])" % sequences)
         self._root = _Root()
-        self._seqs = []
-        self._terminals = []
-        self._leaves = []
-        self._seq_type = None
+        self._seqs: list[SeqT] = []
+        self._terminals: list[_Terminal] = []
+        self._leaves: list[_Leaf] = []
+        self._seq_type: Optional[type] = None
         # Constant-time LCA retrieval structures (Schieber & Vishkin)
         self._lca_ready = False
-        self._dfs_nodes = None  # node by depth-first number (index 0 unused)
-        self._I = None          # dfs -> dfs of max-height node in subtree
-        self._L = None          # run identifier -> dfs of the run leader
-        self._A = None          # dfs -> bitmap of ancestor run heights
+        self._dfs_nodes: list[_Node] = []  # by depth-first number (1-based)
+        self._I: list[int] = []  # dfs -> dfs of max-height node in subtree
+        self._L: list[int] = []  # run identifier -> dfs of the run leader
+        self._A: list[int] = []  # dfs -> bitmap of ancestor run heights
         # Multiple common subsequence structures (Hui)
         self._mcsa_ready = False
-        self._C = None          # dfs -> number of distinct sequence ids below
+        self._C: list[int] = []  # dfs -> number of distinct sequence ids below
         for sequence in sequences:
             self.add(sequence)
 
     # ------------------------------------------------------------------
     # Sequence storage
     # ------------------------------------------------------------------
-    def _witem(self, seq_id, idx):
+    def _witem(self, seq_id: int, idx: int) -> Hashable:
         """0-based item of the terminal-extended ("wrapped") sequence."""
         seq = self._seqs[seq_id]
         return seq[idx] if idx < len(seq) else self._terminals[seq_id]
 
-    def _wlen(self, seq_id):
+    def _wlen(self, seq_id: int) -> int:
         """Length of a stored sequence including its terminal symbol."""
         return len(self._seqs[seq_id]) + 1
 
-    def _edge_len(self, node, current_id, current_end):
+    def _edge_len(self, node: _NonRoot, current_id: Optional[int],
+                  current_end: int) -> int:
         """Length of the edge label leading to ``node``.
 
         During the insertion of sequence ``current_id``, open edges of
@@ -160,26 +198,37 @@ class GeneralizedSuffixTree:
             return current_end - node.start + 1
         return len(self._seqs[node.seq_id]) + 2 - node.start
 
-    def _start_key(self, node):
+    def _start_key(self, node: _NonRoot) -> Hashable:
         """First item of the edge label leading to ``node``."""
         return self._witem(node.seq_id, node.start - 1)
 
     # ------------------------------------------------------------------
     # Tree walks
     # ------------------------------------------------------------------
-    def _walk_down_until_unmatch(self, s_seq, s_term, start_index, end_index,
-                                 current_id, current_end):
+    def _walk_down_until_unmatch(
+            self, s_seq: Sequence, s_term: Optional[_Terminal],
+            start_index: int, end_index: int,
+            current_id: Optional[int],
+            current_end: int) -> Optional[tuple[_NonRoot, int, int]]:
         """Walk down from the root following ``s`` until a mismatch.
 
-        ``s`` is ``s_seq`` virtually extended with ``s_term`` (may be
-        ``None`` when searching a plain pattern); ``start_index`` and
-        ``end_index`` are 0-based inclusive bounds of the search.
+        ``s`` is ``s_seq`` virtually extended with ``s_term`` (``None``
+        when searching a plain pattern).
 
-        Returns ``None`` when not even the first item matches, else a
-        triple ``(node, n_items_left, gap)`` where ``n_items_left`` is
-        the number of unmatched items left in ``s`` and ``gap`` the
-        number of edge items left to reach ``node`` (0 means the match
-        ends exactly at ``node``).
+        Args:
+            s_seq: The searched sequence.
+            s_term: Terminal symbol virtually appended to ``s_seq``.
+            start_index: 0-based inclusive start of the search in ``s``.
+            end_index: 0-based inclusive end of the search in ``s``.
+            current_id: Sequence being inserted (see :meth:`_edge_len`).
+            current_end: Current phase end (see :meth:`_edge_len`).
+
+        Returns:
+            ``None`` when not even the first item matches, else a
+            triple ``(node, n_items_left, gap)`` where ``n_items_left``
+            is the number of unmatched items left in ``s`` and ``gap``
+            the number of edge items left to reach ``node`` (0 means
+            the match ends exactly at ``node``).
         """
         seqs = self._seqs
         terms = self._terminals
@@ -222,13 +271,18 @@ class GeneralizedSuffixTree:
             cur = child
             s_start = new_start
 
-    def _walk_down(self, node, y_seq_id, start_index, end_index,
-                   current_id, current_end):
+    def _walk_down(self, node: _Node, y_seq_id: int, start_index: int,
+                   end_index: int, current_id: Optional[int],
+                   current_end: int) -> tuple[_NonRoot, int]:
         """Skip/count walk from ``node`` following a stored sequence.
 
         The path is known to exist in the tree, so only the first item
         of each edge is compared; edges are then skipped in constant
-        time. Returns ``(node, gap)``.
+        time.
+
+        Returns:
+            A pair ``(node, gap)``; ``gap`` as in
+            :meth:`_walk_down_until_unmatch`.
         """
         witem = self._witem
         cur = node
@@ -250,8 +304,22 @@ class GeneralizedSuffixTree:
     # ------------------------------------------------------------------
     # Insertion (Ukkonen's algorithm)
     # ------------------------------------------------------------------
-    def add(self, sequence):
-        """Insert a sequence; returns ``self`` so calls can be chained."""
+    def add(self, sequence: SeqT) -> GeneralizedSuffixTree[SeqT]:
+        """Insert a sequence (Ukkonen's algorithm, amortized linear time).
+
+        Args:
+            sequence: The sequence to insert. Empty sequences are
+                ignored.
+
+        Returns:
+            The tree itself, so that calls can be chained.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree()
+            >>> _ = tree.add("foo").add("bar")
+            >>> "oo" in tree, "ba" in tree, "hello" in tree
+            (True, True, False)
+        """
         if len(sequence) == 0:
             return self
         if self._seq_type is None:
@@ -290,13 +358,13 @@ class GeneralizedSuffixTree:
             starting_node, starting_i, starting_gap = node, m - n_left, gap
 
         # Node where the last extension S[j..i]S(i+1) was carried out.
-        last_extension = starting_node
+        last_extension: _NonRoot = starting_node
         last_extension_gap = starting_gap
 
         # Node at (exact_match) or below (not exact_match) S[j-1..i],
         # together with a copy of the label of the edge leading to it
         # taken at extension j-1 (the node label may be mutated later).
-        active_node = last_extension
+        active_node: _NonRoot = last_extension
         exact_match = True
         anl_sid = active_node.seq_id
         anl_from = active_node.start
@@ -304,7 +372,7 @@ class GeneralizedSuffixTree:
 
         # Internal node created by extension j-1 (rule 2), if any: it
         # still needs a suffix link to the node found by extension j.
-        w = None
+        w: Optional[_Internal] = None
 
         def save_active(node, exact):
             nonlocal active_node, exact_match, anl_sid, anl_from, anl_to
@@ -459,7 +527,7 @@ class GeneralizedSuffixTree:
 
     insert = add
 
-    def clear(self):
+    def clear(self) -> GeneralizedSuffixTree[SeqT]:
         """Remove every sequence from the tree."""
         self._root = _Root()
         self._seqs = []
@@ -473,30 +541,46 @@ class GeneralizedSuffixTree:
     # ------------------------------------------------------------------
     # Queries
     # ------------------------------------------------------------------
-    def __len__(self):
+    def __len__(self) -> int:
         """Number of sequences in the tree."""
         return len(self._seqs)
 
-    def size(self):
+    def size(self) -> int:
         """Number of sequences in the tree."""
         return len(self._seqs)
 
-    def get_sequence(self, seq_id):
+    def get_sequence(self, seq_id: int) -> SeqT:
         """Retrieve a sequence by its ID (insertion order, from 0)."""
         return self._seqs[seq_id]
 
-    def full_sequences(self):
+    def full_sequences(self) -> Iterator[SeqT]:
         """Iterator over the sequences of the tree."""
         return iter(self._seqs)
 
-    def n_suffixes(self):
-        """Number of (non-empty) suffixes in the tree."""
+    def n_suffixes(self) -> int:
+        """Number of (non-empty) suffixes in the tree.
+
+        Example:
+            >>> GeneralizedSuffixTree(["abc", "de"]).n_suffixes()
+            5
+        """
         return len(self._leaves) - len(self._seqs)
 
-    def find(self, pattern):
-        """Occurrences of ``pattern`` as a list of ``(seq_id, position)``.
+    def find(self, pattern: Sequence) -> list[tuple[int, int]]:
+        """Determine the occurrences of a pattern in the tree.
 
-        Positions are 0-based starting indexes.
+        Args:
+            pattern: The searched sequence of items.
+
+        Returns:
+            A list of ``(seq_id, position)`` pairs, one per occurrence,
+            where ``position`` is a 0-based starting index. Empty when
+            the pattern does not occur.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["banana"])
+            >>> sorted(tree.find("an"))
+            [(0, 1), (0, 3)]
         """
         if not self._seqs or len(pattern) == 0:
             return []
@@ -506,8 +590,18 @@ class GeneralizedSuffixTree:
             return []
         return [(leaf.seq_id, leaf.n - 1) for leaf in _subtree_leaves(res[0])]
 
-    def contains(self, pattern):
-        """True when ``pattern`` occurs in one of the sequences."""
+    def contains(self, pattern: Sequence) -> bool:
+        """Determine whether a pattern occurs in one of the sequences.
+
+        Also available as the ``in`` operator.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["banana"])
+            >>> tree.contains("nan")
+            True
+            >>> "xyz" in tree
+            False
+        """
         if not self._seqs or len(pattern) == 0:
             return False
         res = self._walk_down_until_unmatch(pattern, None, 0,
@@ -516,13 +610,25 @@ class GeneralizedSuffixTree:
 
     __contains__ = contains
 
-    def find_longest_common_subsequences(self, pattern):
-        """Longest common subsequences between ``pattern`` and the tree.
+    def find_longest_common_subsequences(
+            self, pattern: Sequence) -> list[tuple[int, int,
+                                                   set[tuple[int, int]]]]:
+        """Longest common subsequences between a pattern and the tree.
 
-        Returns a list of triples ``(start, end, positions)`` where
-        ``pattern[start:end]`` is a longest subsequence occurring in the
-        tree and ``positions`` is the set of ``(seq_id, position)`` of
-        its occurrences.
+        Args:
+            pattern: The sequence of items to compare against the tree.
+
+        Returns:
+            A list of ``(start, end, positions)`` triples where
+            ``pattern[start:end]`` is a longest subsequence of the
+            pattern occurring in the tree and ``positions`` is the set
+            of ``(seq_id, position)`` of its occurrences. Empty when no
+            item of the pattern occurs in the tree.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["banana"])
+            >>> tree.find_longest_common_subsequences("ananas")
+            [(0, 5, {(0, 1)})]
         """
         plen = len(pattern)
         if not self._seqs or plen == 0:
@@ -548,8 +654,14 @@ class GeneralizedSuffixTree:
             results.append((start_i, end, positions))
         return [r for r in results if r[1] - r[0] == max_size]
 
-    def suffixes(self):
-        """Iterator over the (non-empty) suffixes of the tree."""
+    def suffixes(self) -> Iterator[SeqT]:
+        """Iterator over the (non-empty) suffixes of the tree.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["abc"])
+            >>> sorted(tree.suffixes())
+            ['abc', 'bc', 'c']
+        """
         seqs = self._seqs
         for leaf in self._leaves:
             parts = []
@@ -568,7 +680,7 @@ class GeneralizedSuffixTree:
     # ------------------------------------------------------------------
     # Label materialization
     # ------------------------------------------------------------------
-    def _concat(self, parts):
+    def _concat(self, parts: Sequence[tuple[int, int, int]]) -> SeqT:
         """Build a sequence value from ``(seq_id, from, to)`` labels.
 
         Labels are 1-based inclusive; ``to`` may exceed the real
@@ -589,7 +701,7 @@ class GeneralizedSuffixTree:
         except TypeError:
             return out
 
-    def _path_parts(self, node):
+    def _path_parts(self, node: _NonRoot) -> list[tuple[int, int, int]]:
         """Labels of the path from the root to ``node``."""
         parts = []
         cur = node
@@ -605,14 +717,14 @@ class GeneralizedSuffixTree:
     # ------------------------------------------------------------------
     # Constant-time LCA retrieval (Schieber & Vishkin)
     # ------------------------------------------------------------------
-    def _prepare_lca(self):
+    def _prepare_lca(self) -> None:
         """Linear-time preprocessing for constant-time LCA retrieval."""
         if self._lca_ready:
             return
 
         # 1. Depth-first (preorder) numbering of the nodes.
-        nodes = [None]  # 1-indexed
-        stack = [self._root]
+        nodes: list[_Node] = [None]  # type: ignore[list-item]  # 1-indexed
+        stack: list[_Node] = [self._root]
         while stack:
             node = stack.pop()
             node.dfs = len(nodes)
@@ -662,7 +774,7 @@ class GeneralizedSuffixTree:
         self._I, self._L, self._A = I, L, A
         self._lca_ready = True
 
-    def _closest_on_run(self, x, j):
+    def _closest_on_run(self, x: int, j: int) -> int:
         """The closest node to ``x`` on the run of height ``j`` (x-bar)."""
         A = self._A
         ax = A[x]
@@ -675,7 +787,7 @@ class GeneralizedSuffixTree:
         w = self._L[iw]
         return self._dfs_nodes[w].parent.dfs
 
-    def _lca(self, x, y):
+    def _lca(self, x: int, y: int) -> int:
         """Constant-time LCA of two nodes given by depth-first number."""
         I, A = self._I, self._A
         # 1. LCA b of I(x) and I(y) in the complete binary tree.
@@ -694,7 +806,7 @@ class GeneralizedSuffixTree:
     # ------------------------------------------------------------------
     # Multiple common subsequence algorithm (Hui)
     # ------------------------------------------------------------------
-    def _prepare_mcsa(self):
+    def _prepare_mcsa(self) -> None:
         """Linear-time preprocessing of C(v), the number of *distinct*
         sequence identifiers among the leaves of v's subtree."""
         if self._mcsa_ready:
@@ -706,7 +818,7 @@ class GeneralizedSuffixTree:
         # h(w): number of times w is the LCA of consecutive same-id
         # leaves; this counts the "duplicate" suffixes below w.
         h_count = [0] * (n + 1)
-        per_seq = [[] for _ in self._seqs]
+        per_seq: list[list[int]] = [[] for _ in self._seqs]
         for leaf in self._leaves:  # leaves are in depth-first order
             per_seq[leaf.seq_id].append(leaf.dfs)
         lca = self._lca
@@ -732,18 +844,30 @@ class GeneralizedSuffixTree:
         self._C = C
         self._mcsa_ready = True
 
-    def multiple_common_subsequence(self):
+    def multiple_common_subsequence(self) -> CommonSubsequences[SeqT]:
         """Subsequences common to several sequences, grouped by frequency.
 
         Materializes every result; for large trees prefer
         :meth:`bulk_multiple_common_subsequence`.
+
+        Returns:
+            A :class:`CommonSubsequences` object indexing the common
+            subsequences by their number of occurrences.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["abcde", "abcde"])
+            >>> result = tree.multiple_common_subsequence()
+            >>> result.occurrences
+            {2}
+            >>> list(result.subsequences(2))  # longest first
+            ['abcde', 'bcde', 'cde', 'de', 'e']
         """
         if not self._seqs:
             return CommonSubsequences(self, {})
         self._prepare_mcsa()
         C = self._C
         nodes = self._dfs_nodes
-        by_occ = {}
+        by_occ: dict[int, list[tuple[int, list[tuple[int, int, int]]]]] = {}
         for dfs in range(2, len(nodes)):  # every node but the root
             k = C[dfs]
             if k > 1:
@@ -754,9 +878,18 @@ class GeneralizedSuffixTree:
             items.sort(key=lambda item: item[0], reverse=True)
         return CommonSubsequences(self, by_occ)
 
-    def bulk_multiple_common_subsequence(self):
-        """Iterator over ``(frequency, subsequence)`` pairs for every
-        subsequence appearing in ``frequency`` > 1 distinct sequences."""
+    def bulk_multiple_common_subsequence(self) -> Iterator[tuple[int, SeqT]]:
+        """Iterator over the subsequences common to several sequences.
+
+        Yields:
+            ``(frequency, subsequence)`` pairs, one per subsequence
+            appearing in ``frequency`` > 1 distinct sequences.
+
+        Example:
+            >>> tree = GeneralizedSuffixTree(["abcde", "abcde"])
+            >>> sorted(tree.bulk_multiple_common_subsequence())
+            [(2, 'abcde'), (2, 'bcde'), (2, 'cde'), (2, 'de'), (2, 'e')]
+        """
         if not self._seqs:
             return
         self._prepare_mcsa()
@@ -775,81 +908,110 @@ class GeneralizedSuffixTree:
                     stack.append((child, parts))
 
 
-class CommonSubsequences:
-    """Result of a multiple common subsequence computation."""
+class CommonSubsequences(Generic[SeqT]):
+    """Result of a multiple common subsequence computation.
 
-    def __init__(self, tree, by_occ):
+    Indexes the subsequences occurring in more than one sequence of a
+    generalized suffix tree by their number of occurrences (counted as
+    the number of *distinct* sequences containing them).
+    """
+
+    def __init__(self, tree: GeneralizedSuffixTree[SeqT],
+                 by_occ: dict[int, list[tuple[int,
+                                              list[tuple[int, int, int]]]]],
+                 ) -> None:
         self._tree = tree
         # occurrence count -> list of (length, parts), longest first
         self._by_occ = by_occ
 
     @property
-    def occurrences(self):
+    def occurrences(self) -> set[int]:
         """Set of observed occurrence counts (between 2 and the number
-        of sequences in the tree)."""
+        of sequences in the generalized suffix tree)."""
         return set(self._by_occ)
 
-    def subsequences(self, occ):
+    def subsequences(self, occ: int) -> Iterator[SeqT]:
         """Iterator over the subsequences appearing in exactly ``occ``
         distinct sequences, longest first."""
         for _length, parts in self._by_occ.get(occ, ()):
             yield self._tree._concat(parts)
 
-    def nb(self, occ):
+    def nb(self, occ: int) -> int:
         """Number of subsequences appearing in exactly ``occ`` sequences."""
         return len(self._by_occ.get(occ, ()))
 
-    def longest(self, occ):
+    def longest(self, occ: int) -> int:
         """Length of the longest subsequence appearing in exactly
         ``occ`` sequences (0 when there is none)."""
         items = self._by_occ.get(occ)
         return items[0][0] if items else 0
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tuple[int, SeqT]]:
         """Iterator over ``(occurrence_count, subsequence)`` pairs."""
         for occ in self._by_occ:
             for subsequence in self.subsequences(occ):
                 yield occ, subsequence
 
 
-class SuffixTree:
+class SuffixTree(Generic[SeqT]):
     """Suffix tree of a single sequence.
 
-    >>> tree = SuffixTree("String to be searched")
-    >>> tree.find("to be")
-    [7]
+    Example:
+        >>> stree = SuffixTree("String to be searched")
+        >>> stree.find("to be")
+        [7]
+        >>> "searched" in stree
+        True
     """
 
-    def __init__(self, sequence):
-        self._gst = GeneralizedSuffixTree()
+    def __init__(self, sequence: SeqT) -> None:
+        """Build the suffix tree of ``sequence`` (may be empty)."""
+        self._gst: GeneralizedSuffixTree[SeqT] = GeneralizedSuffixTree()
         self._sequence = sequence
         if len(sequence) > 0:
             self._gst.add(sequence)
 
     @property
-    def sequence(self):
+    def sequence(self) -> SeqT:
         """The sequence from which this suffix tree was built."""
         return self._sequence
 
-    def suffixes(self):
+    def suffixes(self) -> Iterator[SeqT]:
         """Iterator over the suffixes of the sequence."""
         return self._gst.suffixes()
 
-    def find(self, pattern):
+    def find(self, pattern: Sequence) -> list[int]:
         """0-based starting positions of ``pattern`` in the sequence."""
         return [pos for _sid, pos in self._gst.find(pattern)]
 
-    def contains(self, pattern):
-        """True when ``pattern`` occurs in the sequence."""
+    def contains(self, pattern: Sequence) -> bool:
+        """True when ``pattern`` occurs in the sequence.
+
+        Also available as the ``in`` operator.
+        """
         return self._gst.contains(pattern)
 
     __contains__ = contains
 
 
-def longest_subsequence(seq1, seq2):
-    """Longest contiguous subsequence common to ``seq1`` and ``seq2``,
-    or ``None`` when the sequences have no item in common."""
-    tree = GeneralizedSuffixTree()
+def longest_subsequence(seq1: SeqT, seq2: SeqT) -> Optional[SeqT]:
+    """Longest contiguous subsequence common to two sequences.
+
+    Args:
+        seq1: First sequence.
+        seq2: Second sequence.
+
+    Returns:
+        A longest common contiguous subsequence, or ``None`` when the
+        sequences have no item in common.
+
+    Example:
+        >>> longest_subsequence("abcd", "cdefgh")
+        'cd'
+        >>> longest_subsequence("abcd", "efgh") is None
+        True
+    """
+    tree: GeneralizedSuffixTree[SeqT] = GeneralizedSuffixTree()
     tree.add(seq1)
     tree.add(seq2)
     for subsequence in tree.multiple_common_subsequence().subsequences(2):

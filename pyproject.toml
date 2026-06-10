@@ -28,5 +28,9 @@ bench = ["notebook", "nbconvert", "ipykernel", "matplotlib", "pandas", "numpy"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+pygstlib = ["py.typed"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "src"]
+addopts = "--doctest-modules"
