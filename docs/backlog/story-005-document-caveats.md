@@ -1,6 +1,6 @@
 # Story 005 — Document caveats and limitations
 
-- **Status:** Todo
+- **Status:** Done
 - **Findings:** A3 (doc part), A4 (low), plus D1 contract
 - **Depends on:** 001, 003, 006
 
@@ -13,10 +13,10 @@ all common subsequences on degenerate inputs.
 
 ## Acceptance criteria
 
-- [ ] README gains a "Caveats" section covering: not thread-safe (lazy
+- [x] README gains a "Caveats" section covering: not thread-safe (lazy
       preprocessing mutates state on queries), results/iterators are
       invalidated by mutation, one sequence type per tree, output-size
       cost of `multiple_common_subsequence` on degenerate inputs.
-- [ ] Module docstring updated consistently.
-- [ ] CHANGELOG "Unreleased" section lists every change from stories
+- [x] Module docstring updated consistently.
+- [x] CHANGELOG "Unreleased" section lists every change from stories
       001–006.

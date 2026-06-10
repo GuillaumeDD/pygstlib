@@ -21,8 +21,14 @@ Contracts:
   gives ``str`` output, ``list`` gives ``list``, other types are
   rebuilt by calling the type with a list of items (falling back to a
   plain ``list`` if that fails).
+- All sequences of a tree must share the same type; mixing types
+  raises ``TypeError``.
 - All positions exposed through the public API are 0-based; sequences
   are identified by their insertion order (``seq_id``, from 0).
+- Mutating a tree (``add``, ``clear``) invalidates live iterators and
+  ``CommonSubsequences`` results, which then raise ``RuntimeError``.
+- Trees are not thread-safe, even for concurrent reads: queries
+  lazily (re)compute internal preprocessing structures.
 
 Internally, edge labels are stored as 1-based inclusive
 ``(start, end)`` positions into a stored sequence, exactly as in the

@@ -10,7 +10,7 @@ updated as stories land.
 | [002](story-002-regression-and-property-tests.md) | Regression and property tests | Q1, Q2 | Done |
 | [003](story-003-api-polish.md) | API polish before first release | D3, D4, D5 | Done |
 | [004](story-004-ci-lint-smoke.md) | CI, lint and benchmark smoke test | P1, P2, Q3, Q4 | Done |
-| [005](story-005-document-caveats.md) | Document caveats and limitations | A3, A4 | Todo |
+| [005](story-005-document-caveats.md) | Document caveats and limitations | A3, A4 | Done |
 | [006](story-006-mcs-index-optimization.md) | Linear-time behavior on degenerate inputs | A3 | Done |
 | [007](story-007-deferred.md) | Deferred items | D2, P4 | Deferred |
 

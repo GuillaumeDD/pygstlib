@@ -163,6 +163,24 @@ longest_subsequence("abcd", "efgh")    # None
 longest_subsequence("abcd", "cdefgh")  # 'cd'
 ```
 
+## Caveats
+
+- **One sequence type per tree.** All sequences inserted into a tree
+  must share the same type (`str`, `list`, ...); `add` raises
+  `TypeError` otherwise. Results are returned with that type.
+- **Mutation invalidates live results.** Iterators (`suffixes()`,
+  `bulk_multiple_common_subsequence()`) and `CommonSubsequences`
+  results raise `RuntimeError` when the tree is modified (`add`,
+  `clear`) during/after their creation. Materialize results (e.g.
+  `list(...)`) before mutating if you need them afterwards.
+- **Not thread-safe.** Queries lazily (re)compute internal
+  preprocessing structures, so even concurrent reads of the same tree
+  must be synchronized externally.
+- **Degenerate inputs.** Building and indexing are linear even on
+  pathological inputs such as `"a" * n`; however *materializing* all
+  common subsequences (iterating every result) is inherently bound by
+  the total output size, which can be quadratic on such inputs.
+
 ## Tests
 
 ```sh
