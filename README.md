@@ -1,5 +1,7 @@
 # pygstlib: Generalized Suffix Tree Library in Python
 
+[![PyPI version](https://img.shields.io/pypi/v/pygstlib.svg)](https://pypi.org/project/pygstlib/)
+
 pygstlib is a Python port of [gstlib](https://github.com/GuillaumeDD/gstlib),
 a library that implements a generalized suffix tree datastructure for
 sequences of items.
