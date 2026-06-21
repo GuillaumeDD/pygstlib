@@ -13,7 +13,7 @@ updated as stories land.
 | [005](story-005-document-caveats.md) | Document caveats and limitations | A3, A4 | Done |
 | [006](story-006-mcs-index-optimization.md) | Linear-time behavior on degenerate inputs | A3 | Done |
 | [007](story-007-deferred.md) | Deferred items | D2, P4 | Deferred |
-| [008](story-008-release-v0.1.0.md) | Release v0.1.0 (GitHub + PyPI) | P1, P3 | Todo |
+| [008](story-008-release-v0.1.0.md) | Release v0.1.0 (GitHub + PyPI) | P1, P3 | Done |
 
 ## Finding index (from the review)
 

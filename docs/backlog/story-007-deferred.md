@@ -12,6 +12,7 @@ Items intentionally postponed, with their triggers:
   its own while the randomized suite is the main safety net.
 - **P4 — documentation site.** MkDocs + mkdocstrings (Google-style
   docstrings are already in place) published on GitHub Pages. Trigger:
-  GitHub remote exists.
+  GitHub remote exists — **unblocked 2026-06-21** (repo published at
+  github.com/GuillaumeDD/pygstlib in story 008).
 - **A5 — release stale preprocessing arrays in `clear()`.** Minor
   memory retention; fold into the next change touching `clear()`.

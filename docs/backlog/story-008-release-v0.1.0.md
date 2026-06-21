@@ -1,6 +1,6 @@
 # Story 008 — Release v0.1.0 (GitHub + PyPI)
 
-- **Status:** Todo
+- **Status:** Done (released 2026-06-21)
 - **Decisions:** publish to PyPI via **Trusted Publishing (OIDC) from
   GitHub Actions**; public repo **GuillaumeDD/pygstlib**; SemVer with
   tag-driven releases (`vX.Y.Z` tag push → build → publish → GitHub
@@ -163,12 +163,19 @@ by the agent.
 
 ## Acceptance criteria
 
-- [ ] CI green on GitHub for main (all 5 Python versions + lint) on the
+- [x] CI green on GitHub for main (all 5 Python versions + lint) on the
       first run — the Step 0 venv fix holds.
-- [ ] Release workflow green for tag v0.1.0 (build → publish →
+- [x] Release workflow green for tag v0.1.0 (build → publish →
       GitHub Release), tag-vs-version guard passes.
-- [ ] Wheel ships only `pygstlib/` + `py.typed`; sdist ships `tests/` and
+- [x] Wheel ships only `pygstlib/` + `py.typed`; sdist ships `tests/` and
       `LICENSE.txt` but **not** `benchmarks/data/`.
-- [ ] `uv pip install pygstlib==0.1.0` works in a clean venv.
-- [ ] https://pypi.org/project/pygstlib/ renders the README and shows the
+- [x] `uv pip install pygstlib==0.1.0` works in a clean venv.
+- [x] https://pypi.org/project/pygstlib/ renders the README and shows the
       MIT license; the GitHub Release shows the 0.1.0 changelog.
+
+## Follow-ups (not blockers)
+
+- Bump workflow actions off the Node 20 deprecation warning
+  (`actions/checkout@v5`, `astral-sh/setup-uv@v6`,
+  `actions/upload-artifact`/`download-artifact@v5`).
+- Story 007 P4 (docs site) is now unblocked — the GitHub remote exists.
