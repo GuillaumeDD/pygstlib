@@ -32,5 +32,7 @@ inputs, the Python port is not).
 - Improvement work is tracked in docs/backlog/ (one story per file);
   flip the story status and the README table in the same commit as the
   fix; one commit per story.
-- No git remote yet: CI workflow exists but has never run on GitHub;
-  Homepage in pyproject.toml still points at the Scala repo (story 007).
+- Release v0.1.0 (story 008) is in progress: pyproject metadata now
+  points at github.com/GuillaumeDD/pygstlib (P3 done). The GitHub remote
+  and the first CI run go live when the repo is created (story 008,
+  Step 4); the docs-site item (story 007 P4) unblocks then.

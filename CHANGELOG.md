@@ -8,43 +8,11 @@ and this project adheres to
 
 ## [Unreleased]
 
-Improvements from the code review backlog of 2026-06-10 (see
-`docs/backlog/`).
-
-### Added
-
-- Fail-fast guards: iterators and `CommonSubsequences` results raise
-  `RuntimeError` when the tree is mutated during/after their creation
-  (previously: silently wrong results or a bare `IndexError`);
-  `add()` raises `TypeError` on mixed sequence types.
-- Informative `__repr__` on `GeneralizedSuffixTree`, `SuffixTree` and
-  `CommonSubsequences`.
-- `CommonSubsequences.count(occ)` (the gstlib name `nb` remains as an
-  alias).
-- CI (GitHub Actions: pytest with coverage on Python 3.9–3.13, ruff
-  lint), benchmark smoke tests, regression tests for the guards, and a
-  randomized incremental-build property test.
-- README "Caveats" section (sequence type rule, mutation invalidation,
-  thread safety, degenerate inputs).
-
-### Changed
-
-- Linear-time behavior on degenerate inputs (e.g. `"a" * n`): the
-  insertion root-walk now uses the skip/count trick (the naive walk —
-  also present in the Scala original — made such builds quadratic);
-  the multiple-common-subsequence index is built in a single pass and
-  materializes labels lazily. ~30x faster at `n = 2000`.
-- `__version__` is read from the package metadata (single source:
-  `pyproject.toml`).
-
-### Removed
-
-- `GeneralizedSuffixTree.size()`: use `len(tree)`.
-
-## [0.1.0] - 2026-06-10
+## [0.1.0] - 2026-06-21
 
 Initial release: Python port of [gstlib](https://github.com/GuillaumeDD/gstlib)
-0.1.3 (Scala), under the MIT license.
+0.1.3 (Scala), under the MIT license. Incorporates the improvements from
+the code review backlog of 2026-06-10 (see `docs/backlog/`).
 
 ### Added
 
@@ -62,9 +30,23 @@ Initial release: Python port of [gstlib](https://github.com/GuillaumeDD/gstlib)
 - `longest_subsequence`: longest contiguous subsequence common to two
   sequences.
 - Type hints throughout and a `py.typed` marker (PEP 561).
+- Fail-fast guards: iterators and `CommonSubsequences` results raise
+  `RuntimeError` when the tree is mutated during/after their creation;
+  `add()` raises `TypeError` on mixed sequence types. Informative
+  `__repr__` on the public classes; `CommonSubsequences.count(occ)` (the
+  gstlib name `nb` remains as an alias).
+- Linear-time behavior on degenerate inputs (e.g. `"a" * n`): the
+  insertion root-walk uses the skip/count trick (the naive walk, also
+  present in the Scala original, made such builds quadratic) and the
+  multiple-common-subsequence index is built in a single pass with lazy
+  label materialization.
 - Test suite ported from gstlib, extended with randomized cross-checks
-  against naive reference implementations; docstring examples run as
-  doctests.
+  against naive reference implementations and regression tests for the
+  guards; docstring examples run as doctests.
+- CI (GitHub Actions: pytest with coverage on Python 3.9–3.13, ruff
+  lint) and benchmark smoke tests.
+- README "Caveats" section (sequence type rule, mutation invalidation,
+  thread safety, degenerate inputs).
 - Linearity benchmarks (`benchmarks/linearity.py`) ported from the
   gstlib scalameter benchmarks, plus a Jupyter notebook
   (`benchmarks/linearity_analysis.ipynb`) with regression analysis.

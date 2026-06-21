@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,18 +12,30 @@ requires-python = ">=3.9"
 authors = [{ name = "Guillaume Dubuisson Duplessis" }]
 keywords = ["suffix tree", "generalized suffix tree", "ukkonen", "lca", "substring"]
 classifiers = [
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Text Processing :: Indexing",
 ]
 
 [project.urls]
-Homepage = "https://github.com/GuillaumeDD/gstlib"
+Homepage = "https://github.com/GuillaumeDD/pygstlib"
+Source = "https://github.com/GuillaumeDD/pygstlib"
+Changelog = "https://github.com/GuillaumeDD/pygstlib/blob/main/CHANGELOG.md"
+Issues = "https://github.com/GuillaumeDD/pygstlib/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov"]
 bench = ["notebook", "nbconvert", "ipykernel", "matplotlib", "pandas", "numpy"]
+
+[tool.setuptools]
+license-files = ["LICENSE.txt"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,4 @@
+include LICENSE.txt CHANGELOG.md README.md
+graft tests
+prune benchmarks/data
+global-exclude __pycache__ *.py[cod]

@@ -28,6 +28,12 @@ sequences whenever possible.
 ## Installation
 
 ```sh
+uv add pygstlib    # or: pip install pygstlib
+```
+
+For development (editable install from a clone):
+
+```sh
 uv pip install -e .
 ```
 
@@ -238,7 +244,7 @@ this library by citing the following paper:
 
 ## License
 
-MIT - see the LICENSE file.
+MIT - see the LICENSE.txt file.
 
 pygstlib is a port of [gstlib](https://github.com/GuillaumeDD/gstlib)
 (copyright LIMSI-CNRS, CeCILL-B license), whose original work and

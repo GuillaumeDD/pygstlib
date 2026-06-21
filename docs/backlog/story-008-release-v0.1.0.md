@@ -104,10 +104,11 @@ New `.github/workflows/release.yml` (existing `ci.yml` untouched):
   ```yaml
       - name: Tag matches version
         run: |
-          V=$(uv run python -c "import tomllib,pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          V=$(uv version --short)
           test "v$V" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != v$V"; exit 1; }
   ```
-  (`tomllib` is stdlib on the 3.11+ runner default.)
+  (`uv version --short` reads `project.version`; avoids depending on the
+  runner's Python having `tomllib`, i.e. 3.11+.)
 - Job `publish` (needs build): GitHub environment `pypi`, permissions
   `id-token: write`, `pypa/gh-action-pypi-publish@release/v1` with
   `skip-existing: true` (no token — trusted publishing).
